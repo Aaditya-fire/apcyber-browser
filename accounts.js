@@ -1,6 +1,3 @@
-// Paste your Supabase project URL and PUBLIC (anon or publishable) key. Never the secret key.
-const SUPABASE_URL="https://tkupwznkaacdyflqxtio.supabase.co";
-const SUPABASE_KEY="sb_publishable_4wKoD_4wy6Wtqgt9C_7t-A_6-xdqvy8";
 
 ;(()=>{
 if(!SUPABASE_URL||!SUPABASE_KEY)return;
@@ -9,7 +6,7 @@ const get=k=>localStorage.getItem(k);
 const pick=src=>JSON.stringify(Object.fromEntries(KEYS.filter(k=>src[k]!=null).map(k=>[k,src[k]])));
 const snap=()=>pick(Object.fromEntries(KEYS.map(k=>[k,get(k)])));
 let db,user,me,syncing=false;
-
+ 
 const lock=document.createElement("div");
 lock.style.cssText="position:fixed;inset:0;z-index:1000;background:#0b1220f7;display:flex;align-items:center;justify-content:center;padding:20px";
 document.body.appendChild(lock);
@@ -19,12 +16,22 @@ function panel(html){
  return s=>lock.querySelector(s);
 }
 const say=t=>{const m=lock.querySelector(".msg");if(m)m.textContent=t};
-
+ 
 function loginScreen(){
- const q=panel(`<input class="field" type="email" placeholder="Email"><input class="field" type="password" placeholder="Password (8+ characters)"><button class="in">Log in</button><button class="up">Create account</button><button class="guest">Continue as guest</button><span class="muted">The site owner can see your email, sign-up date and last visit, and can block accounts. Your saved items are stored in the owner's database.</span>`);
+ const q=panel(`<form style="display:flex;flex-direction:column;gap:10px"><input class="field" type="email" name="email" autocomplete="username" placeholder="Email"><input class="field" type="password" name="password" autocomplete="current-password" placeholder="Password"><button class="in">Log in</button></form><button class="forgot">Forgot password?</button><div class="social" style="display:flex;flex-direction:column;gap:10px"></div><button class="up">Create account</button><button class="guest">Continue as guest</button><span class="muted">The site owner can see your email, sign-up date and last visit, and can block accounts. Your saved items are stored in the owner's database.</span>`);
  q(".guest").onclick=()=>{sessionStorage.setItem("apcyber-guest","1");guest()};
  const creds=()=>({email:q('[type="email"]').value.trim(),password:q('[type="password"]').value});
- q(".in").onclick=async()=>{const {data,error}=await db.auth.signInWithPassword(creds());if(error)say(error.message);else enter(data.user)};
+ (typeof SIGN_IN_WITH==="undefined"?[]:SIGN_IN_WITH).forEach(provider=>{
+  const b=document.createElement("button");b.textContent="Continue with "+provider[0].toUpperCase()+provider.slice(1);
+  b.onclick=async()=>{const {error}=await db.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+location.pathname}});if(error)say(error.message)};
+  q(".social").appendChild(b);
+ });
+ q(".forgot").onclick=async()=>{
+  const {email}=creds();if(!email)return say("Type your email first.");
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  say(error?error.message:"If that account exists, a reset email is on its way.");
+ };
+ q("form").onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword(creds());if(error)say(error.message);else enter(data.user)};
  q(".up").onclick=async()=>{
   if(creds().password.length<8)return say("Use at least 8 characters.");
   const {data,error}=await db.auth.signUp(creds());
@@ -37,6 +44,11 @@ function guest(){
  const b=document.createElement("button");b.className="dock-btn guest-login";b.title="Log in";b.textContent="🔑";
  b.onclick=()=>{sessionStorage.removeItem("apcyber-guest");b.remove();loginScreen()};
  document.getElementById("dock").appendChild(b);
+}
+function newPassword(done){
+ const q=panel(`<form style="display:flex;flex-direction:column;gap:10px"><input class="field" type="password" autocomplete="new-password" placeholder="New password"><button>Save new password</button></form><button class="cancel">Cancel</button>`);
+ q("form").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.updateUser({password:q("input").value});if(error)say(error.message);else{toast("Password changed");done()}};
+ q(".cancel").onclick=done;
 }
 async function push(){
  if(!me||syncing)return true;
@@ -93,9 +105,9 @@ function pinScreen(){
  q(".out").onclick=()=>logout();
 }
 function account(){
- const w=makeWindow("👤 Account",`<p></p><input class="field" type="password" inputmode="numeric" placeholder="New PIN, 4 to 8 digits (empty removes it)"><br><br><div class="row"><button>Save PIN</button><button>Lock now</button><button>Log out</button></div><p class="muted">The PIN locks the screen on this device. Your password protects the account.</p>`,{width:"430px",height:"330px"});
+ const w=makeWindow("👤 Account",`<p></p><input class="field" type="password" inputmode="numeric" placeholder="New PIN, 4 to 8 digits (empty removes it)"><br><br><div class="row"><button>Save PIN</button><button>Lock now</button><button>Log out</button><button>Change password</button></div><p class="muted">The PIN locks the screen on this device. Your password protects the account.</p>`,{width:"430px",height:"330px"});
  w.querySelector("p").textContent=user.email;
- const [save,lockNow,out]=w.querySelectorAll(".win-body button");
+ const [save,lockNow,out,change]=w.querySelectorAll(".win-body button");
  save.onclick=async()=>{
   const pin=w.querySelector("input").value;
   if(!pin){localStorage.removeItem("apcyber-pin");toast("PIN removed");return}
@@ -104,6 +116,7 @@ function account(){
  };
  lockNow.onclick=()=>{if(get("apcyber-pin"))pinScreen();else toast("Save a PIN first.")};
  out.onclick=()=>logout();
+ change.onclick=()=>newPassword(()=>lock.style.display="none");
 }
 function admin(){
  const w=makeWindow("🛡️ Admin",`<p class="muted">Loading…</p>`,{width:"650px",height:"450px"});
@@ -137,15 +150,18 @@ function controls(){
   document.getElementById("dock").appendChild(b);
  }
 }
-
+ 
 panel("<p>Loading…</p>");
 const s=document.createElement("script");
 s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 s.onerror=()=>say("Couldn't load the login service on this network.");
 s.onload=async()=>{
+ const recovering=location.hash.includes("type=recovery"),problem=new URLSearchParams(location.hash.slice(1)).get("error_description");
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const {data}=await db.auth.getSession();
- if(data.session)enter(data.session.user);else if(sessionStorage.getItem("apcyber-guest"))guest();else loginScreen();
+ if(data.session&&recovering)newPassword(()=>enter(data.session.user));
+ else if(data.session)enter(data.session.user);else if(sessionStorage.getItem("apcyber-guest"))guest();else loginScreen();
+ if(problem)say(problem);
 };
 document.head.appendChild(s);
 })();
