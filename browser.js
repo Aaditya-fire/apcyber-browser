@@ -81,13 +81,14 @@ function openBrowser(){
   add.className="tab";add.textContent="＋";add.title="New tab";add.onclick=newTab;
   tabBar.appendChild(add);
  }
- const PROXY_BASE = "https://my-backend-kf9.onrender.com/proxy?url=";
+ const PROXY_BASE="https://my-backend-kfj9.onrender.com/proxy?url=";
  function show(){
   const t=current,url=t.history[t.index];
   const f=document.createElement("iframe");
   f.title="Web page";f.style.background="white";
   f.sandbox="allow-forms allow-scripts allow-same-origin allow-popups";
-  f.src=PROXY_BASE+encodeURIComponent(url);f.hidden=t!==current;f.hidden=t!==current;
+  f.src=PROXY_BASE+encodeURIComponent(url);
+  f.hidden=t!==current;
   t.view.replaceWith(f);t.view=f;
   select(t);
  }
@@ -131,10 +132,4 @@ function openBrowser(){
  server.onkeydown=e=>{if(e.key==="Enter")connect()};
  w.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
   const isRemote=b.dataset.mode==="remote";
-  quick.hidden=isRemote;remote.hidden=!isRemote;
-  w.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));
-  if(isRemote&&server.value&&!remote.querySelector("iframe"))connect();
- });
- server.value=localStorage.getItem("apcyber-neko")||"";
- newTab();
-}
+  quick.hidden=isRemote;remote.hidden=!is
