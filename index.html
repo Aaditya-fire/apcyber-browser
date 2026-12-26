@@ -279,37 +279,79 @@ function openFiles(){
 function escapeHTML(s){
  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
 function openBrowser(){
  const w=makeWindow("🌐 AP Cyber Browser",`
  <div class="browserbar">
-  <button id="back">←</button><button id="reload">↻</button>
+  <button id="back">←</button>
+  <button id="reload">↻</button>
   <input class="field" id="address" placeholder="Search Google or enter a website">
   <button id="go">Go</button>
   <button id="external">↗</button>
  </div>
- <div class="muted" style="padding:7px 12px">Some websites block embedded viewing. The external button is available for those sites.</div>
- <iframe class="browserframe" title="AP Cyber browser" sandbox="allow-forms allow-scripts allow-same-origin"></iframe>`,
+ <div class="muted" style="padding:7px 12px">
+  Some websites block embedded viewing. Use ↗ to open those sites separately.
+ </div>
+ <iframe class="browserframe"
+  title="AP Cyber browser"
+  sandbox="allow-forms allow-scripts allow-same-origin">
+ </iframe>`,
  {width:"950px",height:"620px",noPad:true});
- const address=w.querySelector("#address"),frame=w.querySelector("iframe");
- let history=[],index=-1;
+
+ const address=w.querySelector("#address");
+ const frame=w.querySelector("iframe");
+ const back=w.querySelector("#back");
+ const reload=w.querySelector("#reload");
+ const go=w.querySelector("#go");
+ const external=w.querySelector("#external");
+
+ let history=[];
+ let index=-1;
+
  function navigate(){
-  let value=address.value.trim();if(!value)return;
-  let url;
-  if(value.includes(" ")||!value.includes(".")){
-   url="https://www.google.com/search?q="+encodeURIComponent(value);
-  }else url=/^https?:\/\//i.test(value)?value:"https://"+value;
-  address.value=url;frame.src=url;
-  history=history.slice(0,index+1);history.push(url);index++;
- }
- w.querySelector("#go").onclick=navigate;
- address.addEventListener("keydown",e=>{if(e.key==="Enter")navigate()});
- w.querySelector("#reload").onclick=()=>{if(frame.src)frame.src=frame.src};
- w.querySelector("#back").onclick=()=>{
-  if(index>0){index--;address.value=history[index];frame.src=history[index]}
- };
- w.querySelector("#external").onclick=()=>{
   let value=address.value.trim();
-  if(value)window.open(/^https?:\/\//i.test(value)?value:"https://"+value,"_blank","noopener");
+  if(!value)return;
+
+  let url;
+  if(value.includes(" ") || !value.includes(".")){
+   url="https://www.google.com/search?q="+encodeURIComponent(value);
+  }else{
+   url=/^https?:\/\//i.test(value)
+    ? value
+    : "https://"+value;
+  }
+
+  history=history.slice(0,index+1);
+  history.push(url);
+  index++;
+  loadCurrent();
+ }
+
+ function loadCurrent(){
+  if(index<0)return;
+  address.value=history[index];
+  frame.src=history[index];
+ }
+
+ go.onclick=navigate;
+
+ address.addEventListener("keydown",e=>{
+  if(e.key==="Enter")navigate();
+ });
+
+ back.onclick=()=>{
+  if(index>0){
+   index--;
+   loadCurrent();
+  }
+ };
+
+ reload.onclick=()=>{
+  if(index>=0)frame.src=history[index];
+ };
+
+ external.onclick=()=>{
+  if(index>=0)window.open(history[index],"_blank","noopener");
  };
 }
 function openGames(){
