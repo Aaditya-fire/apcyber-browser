@@ -3,249 +3,396 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AP Cyber</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AP Cyber OS</title>
 <style>
 *{box-sizing:border-box}
+:root{--glass:rgba(15,22,36,.76);--line:rgba(255,255,255,.15)}
 body{
  margin:0;height:100vh;overflow:hidden;color:white;
- font-family:Arial,sans-serif;
- background:linear-gradient(135deg,#101b35,#253b59,#111827);
+ font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ background:#101827 url("https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=90") center/cover fixed;
 }
-header{
- position:absolute;top:20px;left:25px;
- font-size:25px;font-weight:bold;letter-spacing:2px;
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:white;border:1px solid var(--line);background:#ffffff13;border-radius:10px;padding:9px 13px}
+button:hover{background:#ffffff30}
+#shade{position:fixed;inset:0;background:linear-gradient(120deg,#07101b66,#07101b12,#07101b66);pointer-events:none}
+#topbar{
+ position:absolute;top:0;left:0;right:0;height:42px;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 20px;background:#10182755;backdrop-filter:blur(25px);
+ border-bottom:1px solid #ffffff20;z-index:5;font-size:13px
 }
-#clock{position:absolute;top:25px;right:25px}
-#desktop{height:100vh;padding:90px 25px 100px}
+.brand{font-weight:800;letter-spacing:2px}
+#desktop{position:absolute;inset:42px 0 90px;padding:25px}
+.desktop-icons{display:flex;flex-direction:column;gap:17px;width:85px}
+.desktop-icon{width:75px;padding:9px 4px;text-align:center;border:1px solid transparent;border-radius:12px;cursor:pointer;font-size:12px;text-shadow:0 2px 6px #000}
+.desktop-icon:hover{background:#ffffff25;border-color:#ffffff25}
+.desktop-icon span{display:block;font-size:31px;margin-bottom:6px}
+#welcome{
+ position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+ text-align:center;width:min(600px,90%);pointer-events:none;
+ text-shadow:0 3px 20px #000
+}
+#welcome h1{font-size:clamp(35px,6vw,65px);letter-spacing:5px;margin:0}
+#welcome p{color:#e0e9f7;letter-spacing:2px}
 #dock{
- position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
- display:flex;gap:10px;padding:12px;
- background:#111827bb;border:1px solid #ffffff30;
- border-radius:20px;backdrop-filter:blur(15px)
+ position:absolute;bottom:13px;left:50%;transform:translateX(-50%);
+ display:flex;gap:9px;align-items:center;padding:11px 15px;
+ background:#11182799;border:1px solid #ffffff35;
+ border-radius:22px;backdrop-filter:blur(30px);
+ box-shadow:0 15px 50px #0008;z-index:10
 }
-button{
- color:white;background:#ffffff18;border:1px solid #ffffff30;
- border-radius:10px;padding:11px;cursor:pointer
+.dock-btn{width:51px;height:51px;padding:4px;font-size:27px;border-radius:15px;transition:.18s}
+.dock-btn:hover{transform:translateY(-9px) scale(1.12)}
+#startMenu{
+ display:none;position:absolute;bottom:85px;left:18px;width:min(370px,92vw);
+ background:#101827ed;border:1px solid var(--line);border-radius:20px;
+ padding:20px;backdrop-filter:blur(35px);z-index:30;box-shadow:0 20px 70px #0009
 }
-button:hover{background:#ffffff35}
-.appicon{font-size:23px;min-width:50px}
-.window{
- position:absolute;top:100px;left:100px;
- width:min(850px,90vw);height:min(560px,75vh);
- background:#111827ed;border:1px solid #ffffff40;
- border-radius:15px;overflow:hidden;
- box-shadow:0 20px 70px #0009;backdrop-filter:blur(20px);
- display:flex;flex-direction:column
+#startMenu.show{display:block}
+#startMenu h2{margin:0 0 14px}
+#appSearch{width:100%;padding:12px;border:1px solid var(--line);background:#ffffff12;color:white;border-radius:10px;margin-bottom:14px}
+#appList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.launch-app{padding:14px 4px;text-align:center;background:#ffffff0d;border:1px solid #ffffff10;border-radius:12px;cursor:pointer;font-size:12px}
+.launch-app span{display:block;font-size:26px;margin-bottom:7px}
+.launch-app:hover{background:#ffffff25}
+#taskbar{position:absolute;bottom:78px;left:18px;display:flex;gap:7px;z-index:9}
+.task{font-size:12px;padding:7px 12px;background:#101827b9}
+.win{
+ position:absolute;left:140px;top:90px;width:min(760px,90vw);
+ height:min(510px,70vh);min-width:280px;min-height:200px;
+ display:flex;flex-direction:column;overflow:hidden;resize:both;
+ background:rgba(13,20,34,.91);border:1px solid #ffffff35;
+ border-radius:17px;backdrop-filter:blur(30px);
+ box-shadow:0 25px 90px #0009;z-index:12
 }
-.titlebar{
- padding:12px 15px;background:#ffffff15;
- display:flex;justify-content:space-between;
- align-items:center;cursor:move
+.win.maximized{left:8px!important;top:48px!important;width:calc(100vw - 16px)!important;height:calc(100vh - 145px)!important;resize:none}
+.win-header{height:48px;flex-shrink:0;padding:0 13px;display:flex;align-items:center;justify-content:space-between;background:#ffffff0b;border-bottom:1px solid #ffffff18;cursor:move;user-select:none}
+.win-title{font-weight:650;font-size:13px}
+.win-controls{display:flex;gap:6px}
+.win-controls button{padding:5px 10px}
+.win-controls .red{background:#e45b6680}
+.win-body{flex:1;overflow:auto;padding:18px}
+.win-body.no-pad{padding:0;display:flex;flex-direction:column}
+.field{width:100%;padding:11px;border:1px solid #ffffff25;background:#ffffff12;color:white;border-radius:9px;outline:none}
+textarea.field{height:100%;resize:none;line-height:1.6}
+.muted{color:#aab8cc;font-size:13px}
+.card{padding:17px;background:#ffffff0d;border:1px solid #ffffff15;border-radius:14px}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.browserbar{display:flex;gap:7px;padding:10px;background:#ffffff0a}
+.browserbar input{flex:1;min-width:60px}
+.browserframe{width:100%;height:100%;border:0;background:white;flex:1}
+.calc-display{font-size:29px;text-align:right;margin-bottom:12px}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-grid button{padding:17px;font-size:18px}
+.file-item{padding:12px;border-bottom:1px solid #ffffff18;display:flex;justify-content:space-between}
+#toast{position:absolute;top:55px;right:20px;background:#111c2eec;border:1px solid var(--line);padding:12px 17px;border-radius:12px;display:none;z-index:99}
+@media(max-width:600px){
+ #desktop{padding:15px}
+ #welcome{top:48%}
+ #dock{gap:4px;padding:8px}
+ .dock-btn{width:43px;height:43px;font-size:23px}
+ .win{left:5px!important;width:calc(100vw - 10px)!important}
 }
-.titlebar button{padding:5px 10px}
-.content{padding:15px;overflow:auto;flex:1}
-input,textarea{
- background:#ffffff15;color:white;border:1px solid #ffffff40;
- border-radius:8px;padding:12px;width:100%;outline:none
-}
-iframe{width:100%;height:100%;border:0;background:white}
-.browserbar{display:flex;gap:7px;padding:10px}
-.browserbar input{flex:1;min-width:0}
-.small{font-size:12px;color:#b8c4d8}
-.appgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
-.appcard{padding:20px;background:#ffffff12;border-radius:12px;text-align:center;cursor:pointer}
-.appcard:hover{background:#ffffff30}
-#taskbar{position:absolute;bottom:90px;left:20px;display:flex;gap:6px}
 </style>
 </head>
 <body>
-<header>AP CYBER</header>
-<div id="clock"></div>
-<div id="desktop">
+<div id="shade"></div>
+<div id="topbar">
+ <div class="brand">◈ AP CYBER</div>
+ <div id="topDate">AP Cyber OS</div>
+ <div id="clock">00:00</div>
+</div>
+
+<main id="desktop">
+ <div class="desktop-icons">
+  <div class="desktop-icon" onclick="openFiles()"><span>📁</span>My Files</div>
+  <div class="desktop-icon" onclick="openBrowser()"><span>🌐</span>Browser</div>
+  <div class="desktop-icon" onclick="openNotes()"><span>📝</span>Notes</div>
+  <div class="desktop-icon" onclick="openSettings()"><span>⚙️</span>Settings</div>
+ </div>
+ <div id="welcome">
+  <h1>AP CYBER</h1>
+  <p>YOUR DIGITAL WORLD</p>
+ </div>
+</main>
+
+<div id="taskbar"></div>
+<div id="startMenu">
  <h2>Welcome to AP Cyber</h2>
- <p class="small">Your personal web desktop.</p>
- <div class="appgrid">
-  <div class="appcard" onclick="openBrowser()">🌐<br>Browser</div>
-  <div class="appcard" onclick="openNotes()">📝<br>Notes</div>
-  <div class="appcard" onclick="openCalculator()">🧮<br>Calculator</div>
-  <div class="appcard" onclick="openGame()">🎮<br>Tic-Tac-Toe</div>
+ <input id="appSearch" placeholder="Search applications..." oninput="filterApps(this.value)">
+ <div id="appList">
+  <div class="launch-app" data-name="browser" onclick="openBrowser();toggleStart()"><span>🌐</span>Browser</div>
+  <div class="launch-app" data-name="files" onclick="openFiles();toggleStart()"><span>📁</span>Files</div>
+  <div class="launch-app" data-name="notes" onclick="openNotes();toggleStart()"><span>📝</span>Notes</div>
+  <div class="launch-app" data-name="calculator" onclick="openCalculator();toggleStart()"><span>🧮</span>Calculator</div>
+  <div class="launch-app" data-name="games" onclick="openGames();toggleStart()"><span>🎮</span>Games</div>
+  <div class="launch-app" data-name="settings" onclick="openSettings();toggleStart()"><span>⚙️</span>Settings</div>
+ </div>
+ <hr style="border-color:#ffffff20;margin:17px 0">
+ <div style="display:flex;justify-content:space-between;align-items:center">
+  <span>◉ AP Cyber User</span>
+  <button onclick="toast('Account system coming in Stage 2')">Profile</button>
  </div>
 </div>
-<div id="taskbar"></div>
+
 <div id="dock">
- <button class="appicon" onclick="openBrowser()">🌐</button>
- <button class="appicon" onclick="openNotes()">📝</button>
- <button class="appicon" onclick="openCalculator()">🧮</button>
- <button class="appicon" onclick="openGame()">🎮</button>
- <button class="appicon" onclick="showApps()">📱</button>
+ <button class="dock-btn" title="Start" onclick="toggleStart()">◈</button>
+ <button class="dock-btn" title="Browser" onclick="openBrowser()">🌐</button>
+ <button class="dock-btn" title="Files" onclick="openFiles()">📁</button>
+ <button class="dock-btn" title="Notes" onclick="openNotes()">📝</button>
+ <button class="dock-btn" title="Calculator" onclick="openCalculator()">🧮</button>
+ <button class="dock-btn" title="Games" onclick="openGames()">🎮</button>
+ <button class="dock-btn" title="Settings" onclick="openSettings()">⚙️</button>
 </div>
+<div id="toast"></div>
 
 <script>
-let windows=[];
-function makeWindow(title,html,width=700,height=450){
- const w=document.createElement("div");
- w.className="window";
- w.style.width="min("+width+"px,90vw)";
- w.style.height="min("+height+"px,75vh)";
- w.style.left=(40+windows.length*25)+"px";
- w.style.top=(85+windows.length*20)+"px";
+let z=20,windowCount=0;
+const activeWindows=[];
+function toast(message){
+ const t=document.getElementById("toast");
+ t.textContent=message;t.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>t.style.display="none",2600);
+}
+function toggleStart(){
+ document.getElementById("startMenu").classList.toggle("show");
+}
+function filterApps(value){
+ document.querySelectorAll(".launch-app").forEach(a=>{
+  a.style.display=a.dataset.name.includes(value.toLowerCase())?"block":"none";
+ });
+}
+function makeWindow(title,content,options={}){
+ const w=document.createElement("section");
+ w.className="win";
+ w.style.zIndex=++z;
+ w.style.left=(75+(windowCount%7)*24)+"px";
+ w.style.top=(65+(windowCount%7)*19)+"px";
+ windowCount++;
+ if(options.width)w.style.width=options.width;
+ if(options.height)w.style.height=options.height;
  w.innerHTML=`
- <div class="titlebar">
-  <b>${title}</b>
-  <div><button class="min">—</button><button class="close">✕</button></div>
+ <div class="win-header">
+  <div class="win-title">${title}</div>
+  <div class="win-controls">
+   <button class="min">−</button>
+   <button class="max">□</button>
+   <button class="red close">×</button>
+  </div>
  </div>
- <div class="content">${html}</div>`;
+ <div class="win-body ${options.noPad?"no-pad":""}">${content}</div>`;
  document.body.appendChild(w);
- windows.push(w);
- w.querySelector(".close").onclick=()=>{w.remove();windows=windows.filter(x=>x!==w);};
- w.querySelector(".min").onclick=()=>w.style.display="none";
- const bar=w.querySelector(".titlebar");
- let dragging=false,dx=0,dy=0;
- bar.addEventListener("pointerdown",e=>{
-  if(e.target.tagName==="BUTTON")return;
-  dragging=true;dx=e.clientX-w.offsetLeft;dy=e.clientY-w.offsetTop;
-  bar.setPointerCapture(e.pointerId);
+ activeWindows.push(w);
+ function focus(){w.style.zIndex=++z}
+ w.addEventListener("pointerdown",focus);
+ w.querySelector(".close").onclick=()=>{w.remove();removeTask(w);};
+ w.querySelector(".min").onclick=()=>{w.style.display="none";};
+ w.querySelector(".max").onclick=()=>w.classList.toggle("maximized");
+ const head=w.querySelector(".win-header");
+ let moving=false,dx=0,dy=0;
+ head.addEventListener("pointerdown",e=>{
+  if(e.target.closest("button")||w.classList.contains("maximized"))return;
+  moving=true;dx=e.clientX-w.offsetLeft;dy=e.clientY-w.offsetTop;
+  head.setPointerCapture(e.pointerId);
  });
- bar.addEventListener("pointermove",e=>{
-  if(!dragging)return;
-  w.style.left=Math.max(0,e.clientX-dx)+"px";
-  w.style.top=Math.max(0,e.clientY-dy)+"px";
+ head.addEventListener("pointermove",e=>{
+  if(!moving)return;
+  w.style.left=Math.max(0,Math.min(innerWidth-w.offsetWidth,e.clientX-dx))+"px";
+  w.style.top=Math.max(43,Math.min(innerHeight-110,e.clientY-dy))+"px";
  });
- bar.addEventListener("pointerup",()=>dragging=false);
- w.addEventListener("pointerdown",()=>w.style.zIndex=++windows.length);
+ head.addEventListener("pointerup",()=>moving=false);
+ const task=document.createElement("button");
+ task.className="task";task.textContent=title;
+ task.onclick=()=>{w.style.display="flex";focus()};
+ task.dataset.window="yes";
+ document.getElementById("taskbar").appendChild(task);
+ w._task=task;
  return w;
 }
-
-function openBrowser(){
- const html=`
- <div class="browserbar">
-  <button onclick="historyBack()">←</button>
-  <button onclick="reloadPage()">↻</button>
-  <input id="address" placeholder="Search Google or enter a website">
-  <button onclick="navigate()">Go</button>
-  <button onclick="openExternal()">↗</button>
- </div>
- <div class="small" style="padding:0 10px 8px">
-  Search or visit websites. Some websites do not allow embedding.
- </div>
- <iframe id="browserFrame" sandbox="allow-forms allow-scripts allow-same-origin"></iframe>`;
- const w=makeWindow("AP Cyber Browser",html,900,600);
- window.browserWindow=w;
- w.querySelector("#address").addEventListener("keydown",e=>{
-  if(e.key==="Enter")navigate();
- });
-}
-function navigate(){
- const w=window.browserWindow;
- if(!w)return;
- let input=w.querySelector("#address").value.trim();
- if(!input)return;
- let url;
- if(input.includes(" ")||!input.includes(".")){
-  url="https://www.google.com/search?q="+encodeURIComponent(input);
- }else{
-  url=/^https?:\/\//i.test(input)?input:"https://"+input;
- }
- w.querySelector("#address").value=url;
- w.querySelector("#browserFrame").src=url;
-}
-function openExternal(){
- const w=window.browserWindow;
- if(!w)return;
- let url=w.querySelector("#address").value.trim();
- if(url)window.open(/^https?:\/\//i.test(url)?url:"https://"+url,"_blank","noopener");
-}
-function historyBack(){
- const f=window.browserWindow?.querySelector("#browserFrame");
- try{f.contentWindow.history.back()}catch(e){}
-}
-function reloadPage(){
- const f=window.browserWindow?.querySelector("#browserFrame");
- if(f)f.src=f.src;
-}
+function removeTask(w){if(w._task)w._task.remove();}
 
 function openNotes(){
- const html=`
- <h2>My Notes</h2>
- <textarea id="notes" style="height:80%;resize:none" placeholder="Write your notes here..."></textarea>`;
- const w=makeWindow("Notes",html,550,450);
- const area=w.querySelector("#notes");
- area.value=localStorage.getItem("apcyber-notes")||"";
- area.addEventListener("input",()=>localStorage.setItem("apcyber-notes",area.value));
+ const w=makeWindow("📝 Notes",`
+ <p class="muted">Your personal workspace</p>
+ <textarea class="field" id="notesArea" placeholder="Start writing..."></textarea>`,
+ {width:"600px",height:"470px"});
+ const a=w.querySelector("#notesArea");
+ a.value=localStorage.getItem("apcyber-notes")||"";
+ a.addEventListener("input",()=>localStorage.setItem("apcyber-notes",a.value));
 }
 function openCalculator(){
- const html=`
- <h2>Calculator</h2>
- <input id="calcDisplay" readonly placeholder="0">
- <div class="appgrid" style="margin-top:15px">
- ${["7","8","9","/","4","5","6","*","1","2","3","-","0",".","C","+","="].map(x=>`<button onclick="calcPress('${x}')">${x}</button>`).join("")}
- </div>`;
- const w=makeWindow("Calculator",html,350,450);
- window.calcWindow=w;
+ const w=makeWindow("🧮 Calculator",`
+ <input class="field calc-display" id="calcDisplay" value="0" readonly>
+ <div class="calc-grid">
+ ${["7","8","9","÷","4","5","6","×","1","2","3","−","C","0",".","+","="].map(x=>`<button data-key="${x}">${x}</button>`).join("")}
+ </div>`,{width:"350px",height:"450px"});
+ let expression="";
+ const display=w.querySelector("#calcDisplay");
+ w.querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.key;
+  if(k==="C"){expression="";display.value="0";return}
+  if(k==="="){
+   if(!/^[0-9+*/(). -]+$/.test(expression))return;
+   try{
+    const result=Function('"use strict";return ('+expression+')')();
+    display.value=Number.isFinite(result)?String(result):"Error";
+    expression=display.value==="Error"?"":display.value;
+   }catch(e){display.value="Error";expression=""}
+   return;
+  }
+  expression+=({"÷":"/","×":"*","−":"-"}[k]||k);
+  display.value=expression;
+ });
 }
-function calcPress(x){
- const d=window.calcWindow?.querySelector("#calcDisplay");
- if(!d)return;
- if(x==="C"){d.value="";return;}
- if(x==="="){
-  if(!/^[0-9+\-*/.() ]+$/.test(d.value))return;
-  try{d.value=Function('"use strict";return ('+d.value+')')();}
-  catch(e){d.value="Error";}
-  return;
+function openFiles(){
+ const w=makeWindow("📁 My Files",`
+ <h2>My Files</h2>
+ <p class="muted">Local demo file space. Cloud storage will be added later.</p>
+ <div class="card" id="fileList"></div>
+ <br><button id="newFile">＋ New text file</button>`,{width:"600px",height:"430px"});
+ function draw(){
+  const files=JSON.parse(localStorage.getItem("apcyber-files")||"[]");
+  w.querySelector("#fileList").innerHTML=files.length?files.map((f,i)=>`<div class="file-item"><span>📄 ${escapeHTML(f.name)}</span><button data-open="${i}">Open</button></div>`).join(""):"<p class='muted'>Your files will appear here.</p>";
+  w.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>editFile(Number(b.dataset.open)));
  }
- d.value+=x;
+ function editFile(i){
+  const files=JSON.parse(localStorage.getItem("apcyber-files")||"[]");
+  const f=files[i];if(!f)return;
+  const editor=makeWindow("📄 "+f.name,`<textarea class="field" style="height:100%" id="fileText"></textarea>`,{width:"550px",height:"400px"});
+  const a=editor.querySelector("#fileText");a.value=f.content;
+  a.addEventListener("input",()=>{
+   files[i].content=a.value;localStorage.setItem("apcyber-files",JSON.stringify(files));
+  });
+ }
+ w.querySelector("#newFile").onclick=()=>{
+  const name=prompt("Name your file:");
+  if(!name)return;
+  const files=JSON.parse(localStorage.getItem("apcyber-files")||"[]");
+  files.push({name,content:""});
+  localStorage.setItem("apcyber-files",JSON.stringify(files));draw();
+ };
+ draw();
 }
-function openGame(){
- const html=`
- <h2>Tic-Tac-Toe</h2>
- <p id="gameStatus">Player X's turn</p>
- <div id="gameBoard" style="display:grid;grid-template-columns:repeat(3,90px);gap:6px">
- ${Array.from({length:9},(_,i)=>`<button style="height:90px;font-size:30px" onclick="playGame(${i})"></button>`).join("")}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function openBrowser(){
+ const w=makeWindow("🌐 AP Cyber Browser",`
+ <div class="browserbar">
+  <button id="back">←</button><button id="reload">↻</button>
+  <input class="field" id="address" placeholder="Search Google or enter a website">
+  <button id="go">Go</button>
+  <button id="external">↗</button>
  </div>
- <br><button onclick="resetGame()">New Game</button>`;
- const w=makeWindow("Tic-Tac-Toe",html,380,470);
- window.gameWindow=w;
- resetGame();
-}
-let gameCells=Array(9).fill("");
-let gameTurn="X",gameOver=false;
-function playGame(i){
- if(gameOver||gameCells[i])return;
- gameCells[i]=gameTurn;
- const buttons=window.gameWindow.querySelectorAll("#gameBoard button");
- buttons[i].textContent=gameTurn;
- const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
- const winner=wins.find(line=>line.every(n=>gameCells[n]===gameTurn));
- if(winner||gameCells.every(Boolean)){
-  gameOver=true;
-  window.gameWindow.querySelector("#gameStatus").textContent=winner?gameTurn+" wins!":"It's a draw!";
- }else{
-  gameTurn=gameTurn==="X"?"O":"X";
-  window.gameWindow.querySelector("#gameStatus").textContent="Player "+gameTurn+"'s turn";
+ <div class="muted" style="padding:7px 12px">Some websites block embedded viewing. The external button is available for those sites.</div>
+ <iframe class="browserframe" title="AP Cyber browser" sandbox="allow-forms allow-scripts allow-same-origin"></iframe>`,
+ {width:"950px",height:"620px",noPad:true});
+ const address=w.querySelector("#address"),frame=w.querySelector("iframe");
+ let history=[],index=-1;
+ function navigate(){
+  let value=address.value.trim();if(!value)return;
+  let url;
+  if(value.includes(" ")||!value.includes(".")){
+   url="https://www.google.com/search?q="+encodeURIComponent(value);
+  }else url=/^https?:\/\//i.test(value)?value:"https://"+value;
+  address.value=url;frame.src=url;
+  history=history.slice(0,index+1);history.push(url);index++;
  }
+ w.querySelector("#go").onclick=navigate;
+ address.addEventListener("keydown",e=>{if(e.key==="Enter")navigate()});
+ w.querySelector("#reload").onclick=()=>{if(frame.src)frame.src=frame.src};
+ w.querySelector("#back").onclick=()=>{
+  if(index>0){index--;address.value=history[index];frame.src=history[index]}
+ };
+ w.querySelector("#external").onclick=()=>{
+  let value=address.value.trim();
+  if(value)window.open(/^https?:\/\//i.test(value)?value:"https://"+value,"_blank","noopener");
+ };
 }
-function resetGame(){
- gameCells=Array(9).fill("");
- gameTurn="X";gameOver=false;
- if(!window.gameWindow)return;
- window.gameWindow.querySelectorAll("#gameBoard button").forEach(b=>b.textContent="");
- window.gameWindow.querySelector("#gameStatus").textContent="Player X's turn";
+function openGames(){
+ const w=makeWindow("🎮 Game Center",`
+ <h2>Game Center</h2>
+ <div class="app-grid">
+  <div class="card"><h3>⭕ Tic-Tac-Toe</h3><p class="muted">A classic two-player game.</p><button id="tic">Play</button></div>
+  <div class="card"><h3>🧠 Coming soon</h3><p class="muted">More games will arrive in future updates.</p></div>
+ </div>`,{width:"550px",height:"380px"});
+ w.querySelector("#tic").onclick=openTic;
 }
-function showApps(){
- makeWindow("App Library",`
- <h2>AP Cyber Apps</h2>
- <div class="appgrid">
- <div class="appcard" onclick="openBrowser()">🌐<br>Browser</div>
- <div class="appcard" onclick="openNotes()">📝<br>Notes</div>
- <div class="appcard" onclick="openCalculator()">🧮<br>Calculator</div>
- <div class="appcard" onclick="openGame()">🎮<br>Tic-Tac-Toe</div>
- </div>`,500,400);
+function openTic(){
+ const w=makeWindow("⭕ Tic-Tac-Toe",`
+ <h2>Tic-Tac-Toe</h2><p id="status">X's turn</p>
+ <div style="display:grid;grid-template-columns:repeat(3,85px);gap:6px">
+ ${Array.from({length:9},(_,i)=>`<button data-cell="${i}" style="height:85px;font-size:28px"></button>`).join("")}
+ </div><br><button id="reset">New game</button>`,{width:"350px",height:"450px"});
+ let cells=Array(9).fill(""),turn="X",over=false;
+ const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ function reset(){cells=Array(9).fill("");turn="X";over=false;w.querySelectorAll("[data-cell]").forEach(b=>b.textContent="");w.querySelector("#status").textContent="X's turn";}
+ w.querySelectorAll("[data-cell]").forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.cell);if(over||cells[i])return;
+  cells[i]=turn;b.textContent=turn;
+  if(wins.some(line=>line.every(n=>cells[n]===turn))){
+   w.querySelector("#status").textContent=turn+" wins!";over=true;
+  }else if(cells.every(Boolean)){
+   w.querySelector("#status").textContent="It's a draw!";over=true;
+  }else{turn=turn==="X"?"O":"X";w.querySelector("#status").textContent=turn+"'s turn";}
+ });
+ w.querySelector("#reset").onclick=reset;
 }
+function openSettings(){
+ const w=makeWindow("⚙️ Settings",`
+ <h2>Personalization</h2>
+ <p class="muted">Choose the look of your AP Cyber desktop.</p>
+ <div class="card">
+  <h3>Wallpaper</h3>
+  <button data-wall="mountain">Mountain lake</button>
+  <button data-wall="ocean">Ocean</button>
+  <button data-wall="forest">Forest</button>
+  <button data-wall="night">Night sky</button>
+ </div>
+ <br><div class="card">
+  <h3>Custom wallpaper</h3>
+  <input class="field" id="customWall" placeholder="Paste a wallpaper image URL">
+  <br><br><button id="applyWall">Apply wallpaper</button>
+ </div>
+ <br><div class="card">
+  <h3>System</h3>
+  <p class="muted">AP Cyber OS — Version 1.0</p>
+  <button id="resetSettings">Reset wallpaper</button>
+ </div>`,{width:"600px",height:"500px"});
+ const wallpapers={
+  mountain:"https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2400&q=90",
+  ocean:"https://images.unsplash.com/photo-1500375592092-40eb2168fd21?auto=format&fit=crop&w=2400&q=90",
+  forest:"https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=2400&q=90",
+  night:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=2400&q=90"
+ };
+ function apply(url){
+  if(!/^https:\/\/(images\.unsplash\.com|images\.pexels\.com)\//.test(url)){
+   toast("Please use an image URL from Unsplash or Pexels.");return;
+  }
+  document.body.style.backgroundImage=`url("${url}")`;
+  localStorage.setItem("apcyber-wallpaper",url);
+ }
+ w.querySelectorAll("[data-wall]").forEach(b=>b.onclick=()=>apply(wallpapers[b.dataset.wall]));
+ w.querySelector("#applyWall").onclick=()=>apply(w.querySelector("#customWall").value.trim());
+ w.querySelector("#resetSettings").onclick=()=>{
+  localStorage.removeItem("apcyber-wallpaper");document.body.style.backgroundImage=`url("${wallpapers.mountain}")`;toast("Wallpaper reset");
+ };
+}
+const savedWallpaper=localStorage.getItem("apcyber-wallpaper");
+if(savedWallpaper)document.body.style.backgroundImage=`url("${savedWallpaper}")`;
 function updateClock(){
- document.getElementById("clock").textContent=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+ const now=new Date();
+ document.getElementById("clock").textContent=now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ document.getElementById("topDate").textContent=now.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"});
 }
 updateClock();setInterval(updateClock,1000);
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")document.getElementById("startMenu").classList.remove("show");
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();toggleStart();document.getElementById("appSearch").focus();}
+});
 </script>
 </body>
 </html>
