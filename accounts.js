@@ -1,6 +1,6 @@
 // Paste your Supabase project URL and PUBLIC (anon or publishable) key. Never the secret key.
-const SUPABASE_URL="";
-const SUPABASE_KEY="";
+const SUPABASE_URL="https://tkupwznkaacdyflqxtio.supabase.co";
+const SUPABASE_KEY="sb_publishable_4wKoD_4wy6Wtqgt9C_7t-A_6-xdqvy8";
 
 ;(()=>{
 if(!SUPABASE_URL||!SUPABASE_KEY)return;
