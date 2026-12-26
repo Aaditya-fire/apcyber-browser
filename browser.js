@@ -81,12 +81,13 @@ function openBrowser(){
   add.className="tab";add.textContent="＋";add.title="New tab";add.onclick=newTab;
   tabBar.appendChild(add);
  }
+ const PROXY_BASE = "https://my-backend-kf9.onrender.com/proxy?url=";
  function show(){
   const t=current,url=t.history[t.index];
   const f=document.createElement("iframe");
   f.title="Web page";f.style.background="white";
   f.sandbox="allow-forms allow-scripts allow-same-origin allow-popups";
-  f.src=url;f.hidden=t!==current;
+  f.src=PROXY_BASE+encodeURIComponent(url);f.hidden=t!==current;f.hidden=t!==current;
   t.view.replaceWith(f);t.view=f;
   select(t);
  }
