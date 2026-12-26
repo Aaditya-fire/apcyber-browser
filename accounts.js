@@ -21,7 +21,8 @@ function panel(html){
 const say=t=>{const m=lock.querySelector(".msg");if(m)m.textContent=t};
 
 function loginScreen(){
- const q=panel(`<input class="field" type="email" placeholder="Email"><input class="field" type="password" placeholder="Password (8+ characters)"><button class="in">Log in</button><button class="up">Create account</button><span class="muted">The site owner can see your email, sign-up date and last visit, and can block accounts. Your saved items are stored in the owner's database.</span>`);
+ const q=panel(`<input class="field" type="email" placeholder="Email"><input class="field" type="password" placeholder="Password (8+ characters)"><button class="in">Log in</button><button class="up">Create account</button><button class="guest">Continue as guest</button><span class="muted">The site owner can see your email, sign-up date and last visit, and can block accounts. Your saved items are stored in the owner's database.</span>`);
+ q(".guest").onclick=()=>{sessionStorage.setItem("apcyber-guest","1");guest()};
  const creds=()=>({email:q('[type="email"]').value.trim(),password:q('[type="password"]').value});
  q(".in").onclick=async()=>{const {data,error}=await db.auth.signInWithPassword(creds());if(error)say(error.message);else enter(data.user)};
  q(".up").onclick=async()=>{
@@ -29,6 +30,13 @@ function loginScreen(){
   const {data,error}=await db.auth.signUp(creds());
   if(error)say(error.message);else if(data.session)enter(data.user);else say("Check your email to confirm, then log in.");
  };
+}
+function guest(){
+ lock.style.display="none";
+ if(document.querySelector(".guest-login"))return;
+ const b=document.createElement("button");b.className="dock-btn guest-login";b.title="Log in";b.textContent="🔑";
+ b.onclick=()=>{sessionStorage.removeItem("apcyber-guest");b.remove();loginScreen()};
+ document.getElementById("dock").appendChild(b);
 }
 async function push(){
  if(!me||syncing)return true;
@@ -46,6 +54,7 @@ async function logout(force){
 }
 async function enter(u){
  user=u;
+ sessionStorage.removeItem("apcyber-guest");document.querySelector(".guest-login")?.remove();
  await db.rpc("touch");
  const {data:profile,error}=await db.from("profiles").select("*").eq("id",u.id).single();
  if(error||!profile.approved||profile.blocked){
@@ -102,11 +111,13 @@ function admin(){
  async function draw(){
   const {data,error}=await db.from("profiles").select("*").order("created_at");
   if(error){body.textContent=error.message;return}
-  body.innerHTML="";
+  const count=f=>data.filter(f).length;
+  body.innerHTML=`<p class="muted">${data.length} accounts, ${count(p=>!p.approved&&!p.blocked)} waiting, ${count(p=>p.blocked)} blocked</p><input class="field" placeholder="Search by email">`;
+  body.querySelector("input").oninput=e=>body.querySelectorAll(".file-item").forEach(r=>r.style.display=r.textContent.toLowerCase().includes(e.target.value.toLowerCase())?"flex":"none");
   data.forEach(p=>{
    const row=document.createElement("div");row.className="file-item";row.style.gap="8px";
    const info=document.createElement("span");info.style.flex="1";
-   info.textContent=`${p.email} (joined ${new Date(p.created_at).toLocaleDateString()}, last seen ${new Date(p.last_seen).toLocaleString()})`;
+   info.textContent=`${p.email}: ${p.is_admin?"Admin":p.blocked?"Blocked":p.approved?"Approved":"Waiting"} (joined ${new Date(p.created_at).toLocaleDateString()}, last seen ${new Date(p.last_seen).toLocaleString()})`;
    row.appendChild(info);
    if(p.id!==user.id)for(const [field,on,off] of [["approved","Remove approval","Approve"],["blocked","Unblock","Block"]]){
     const b=document.createElement("button");b.textContent=p[field]?on:off;
@@ -134,7 +145,7 @@ s.onerror=()=>say("Couldn't load the login service on this network.");
 s.onload=async()=>{
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const {data}=await db.auth.getSession();
- if(data.session)enter(data.session.user);else loginScreen();
+ if(data.session)enter(data.session.user);else if(sessionStorage.getItem("apcyber-guest"))guest();else loginScreen();
 };
 document.head.appendChild(s);
 })();
