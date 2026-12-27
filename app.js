@@ -13,6 +13,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 </style>`);
 
 
+
 function openBrowser(){
  const w=makeWindow("🌐 AP Cyber Browser",`
  <div class="tabs" id="apTabs"></div>
@@ -66,15 +67,21 @@ function openBrowser(){
    Remote browsing is not connected.
   </p>
  </div>
- <div class="muted" style="padding:8px">
-  Websites that permit embedding can open here.
-  Some websites block embedded viewing.
- </div>
- <div class="pages" style="flex:1;min-height:0;position:relative">
+ <div class="pages" style="flex:1;min-height:0;position:relative;overflow:auto">
   <div id="browserWelcome" class="startpage">
    <h2>Welcome to AP Cyber Browser</h2>
    <p>Search or enter a website above.</p>
-   <p class="muted">Choose a search engine in Connection settings.</p>
+  </div>
+  <div id="searchResults" style="
+   display:none;padding:24px;max-width:850px;margin:auto;
+   color:inherit">
+   <h2 style="font-size:25px">AP Cyber Search</h2>
+   <p id="searchMessage" class="muted">Searching...</p>
+   <div id="searchList"></div>
+   <p style="margin-top:20px">
+    <a id="fullSearchLink" target="_blank"
+     rel="noopener noreferrer">Search the full web ↗</a>
+   </p>
   </div>
   <iframe id="browserFrame" title="AP Cyber Browser"
    sandbox="allow-forms allow-scripts allow-popups"
@@ -89,13 +96,15 @@ function openBrowser(){
  const welcome=q("#browserWelcome");
  const tabsBox=q("#apTabs");
  const panel=q("#connectionPanel");
+ const results=q("#searchResults");
+ const searchList=q("#searchList");
 
  const defaults={
   engine:"google",mode:"auto",transport:"direct",remote:""
  };
  let settings;
  try{
-  settings=JSON.parse(localStorage.getItem("apcyber-browser-settings"))||defaults;
+  settings=JSON.parse(localStorage.getItem("apcyber-browser-settings"))||{...defaults};
  }catch(e){settings={...defaults}}
 
  q("#browserEngine").value=settings.engine;
@@ -108,20 +117,21 @@ function openBrowser(){
 
  function current(){return tabs[active]}
 
- function searchURL(value){
+ function getSearchLink(query){
   const engines={
    google:"https://www.google.com/search?q=",
    duck:"https://duckduckgo.com/?q=",
    brave:"https://search.brave.com/search?q="
   };
-  return engines[settings.engine]+encodeURIComponent(value);
+  return engines[settings.engine]+encodeURIComponent(query);
+ }
+
+ function isSearch(value){
+  return value.includes(" ")||
+   (!value.includes(".")&&!/^https?:\/\//i.test(value));
  }
 
  function getURL(value){
-  if(value.includes(" ")||
-   (!value.includes(".")&&!/^https?:\/\//i.test(value))){
-   return searchURL(value);
-  }
   return /^https?:\/\//i.test(value)
    ?value:"https://"+value;
  }
@@ -155,20 +165,94 @@ function openBrowser(){
  function render(){
   const tab=current();
   renderTabs();
-  const url=tab.index>=0?tab.history[tab.index]:"";
-  address.value=url;
-  if(url){
-   welcome.style.display="none";
-   frame.style.display="block";
-   if(frame.dataset.url!==url){
-    frame.dataset.url=url;
-    frame.src=url;
-   }
-  }else{
-   frame.style.display="none";
+  const entry=tab.index>=0?tab.history[tab.index]:null;
+  address.value=entry
+   ?(entry.type==="search"?entry.query:entry.url):"";
+
+  welcome.style.display="none";
+  results.style.display="none";
+  frame.style.display="none";
+
+  if(!entry){
+   welcome.style.display="block";
    frame.removeAttribute("src");
    frame.dataset.url="";
-   welcome.style.display="block";
+   return;
+  }
+
+  if(entry.type==="search"){
+   results.style.display="block";
+   frame.removeAttribute("src");
+   frame.dataset.url="";
+   loadSearch(entry.query);
+  }else{
+   frame.style.display="block";
+   if(frame.dataset.url!==entry.url){
+    frame.dataset.url=entry.url;
+    frame.src=entry.url;
+   }
+  }
+ }
+
+ async function loadSearch(query){
+  const tab=current();
+  const entry=tab.history[tab.index];
+  if(!entry||entry.type!=="search")return;
+
+  const message=q("#searchMessage");
+  searchList.innerHTML="";
+  message.textContent="Searching for "+query+"...";
+  q("#fullSearchLink").href=getSearchLink(query);
+
+  try{
+   const api="https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="
+    +encodeURIComponent(query)
+    +"&format=json&origin=*&srlimit=10";
+
+   const response=await fetch(api);
+   if(!response.ok)throw new Error("Search request failed");
+
+   const data=await response.json();
+   const items=data.query.search;
+
+   if(!items.length){
+    message.textContent="No results found. Try another search.";
+    return;
+   }
+
+   message.textContent=items.length+" results from Wikipedia";
+
+   items.forEach(item=>{
+    const card=document.createElement("div");
+    card.style.cssText="padding:14px 0;border-bottom:1px solid #8885";
+
+    const title=document.createElement("a");
+    title.href="#";
+    title.textContent=item.title;
+    title.style.cssText="font-size:19px;font-weight:600;color:#70aaff";
+
+    const link=document.createElement("div");
+    link.textContent="Wikipedia";
+    link.style.cssText="font-size:12px;color:#6bba83;margin:5px 0";
+
+    const description=document.createElement("p");
+    const plain=item.snippet.replace(/<[^>]*>/g,"");
+    const decoder=document.createElement("textarea");
+    decoder.innerHTML=plain;
+    description.textContent=decoder.value;
+    description.style.cssText="font-size:14px;line-height:1.5;margin:6px 0";
+
+    title.onclick=e=>{
+     e.preventDefault();
+     navigateURL("https://en.wikipedia.org/wiki/"
+      +encodeURIComponent(item.title.replace(/ /g,"_")));
+    };
+
+    card.append(title,link,description);
+    searchList.appendChild(card);
+   });
+  }catch(error){
+   message.textContent="Search could not load. Check your internet connection and try again.";
   }
  }
 
@@ -178,18 +262,34 @@ function openBrowser(){
   render();
  }
 
+ function navigateURL(url){
+  const tab=current();
+  tab.history=tab.history.slice(0,tab.index+1);
+  tab.history.push({type:"url",url});
+  tab.index++;
+  tab.title=url.replace(/^https?:\/\//,"").slice(0,18);
+  render();
+ }
+
  function navigate(){
   const value=address.value.trim();
   if(!value)return;
-  let url;
-  try{url=new URL(getURL(value)).href}
-  catch(e){toast("Enter a valid website or search.");return}
-  const tab=current();
-  tab.history=tab.history.slice(0,tab.index+1);
-  tab.history.push(url);
-  tab.index++;
-  tab.title=value.length>18?value.slice(0,18)+"…":value;
-  render();
+
+  if(isSearch(value)){
+   const tab=current();
+   tab.history=tab.history.slice(0,tab.index+1);
+   tab.history.push({type:"search",query:value});
+   tab.index++;
+   tab.title=value.slice(0,18);
+   render();
+   return;
+  }
+
+  try{
+   navigateURL(new URL(getURL(value)).href);
+  }catch(e){
+   toast("Enter a valid website or search.");
+  }
  }
 
  function move(amount){
@@ -204,20 +304,32 @@ function openBrowser(){
  address.addEventListener("keydown",e=>{
   if(e.key==="Enter")navigate();
  });
+
  q('[data-action="back"]').onclick=()=>move(-1);
  q('[data-action="forward"]').onclick=()=>move(1);
+
  q('[data-action="reload"]').onclick=()=>{
-  frame.src=current().history[current().index]||"about:blank";
+  const entry=current().history[current().index];
+  if(!entry)return;
+  if(entry.type==="search")loadSearch(entry.query);
+  else{
+   frame.dataset.url="";
+   frame.src=entry.url;
+  }
  };
+
  q('[data-action="home"]').onclick=()=>{
   current().index=-1;
   render();
  };
+
  q('[data-action="external"]').onclick=()=>{
-  const tab=current();
-  if(tab.index>=0){
-   window.open(tab.history[tab.index],"_blank","noopener");
-  }
+  const entry=current().history[current().index];
+  if(!entry)return;
+  window.open(
+   entry.type==="search"?getSearchLink(entry.query):entry.url,
+   "_blank","noopener"
+  );
  };
 
  q('[data-action="settings"]').onclick=()=>{
