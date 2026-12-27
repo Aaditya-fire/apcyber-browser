@@ -1,5 +1,5 @@
 
-// AP Cyber Remote Browser
+// AP Cyber Remote Browser — Full Screen Edition
 function openBrowser() {
   const API = "https://my-backend-kfj9.onrender.com";
 
@@ -9,29 +9,31 @@ function openBrowser() {
       <button class="mode" data-mode="remote">Remote browser</button>
     </div>
 
-    <div class="quick" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div class="quick ap-browser-panel" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="tabs"></div>
       <div class="browserbar">
         <button data-act="back">←</button>
         <button data-act="reload">↻</button>
         <input class="field" data-el="address" placeholder="Search or enter a website">
         <button data-act="go">Go</button>
+        <button data-act="quick-fullscreen" title="Full screen">⛶</button>
       </div>
-      <div class="pages">
+      <div class="pages" style="flex:1;min-height:0;position:relative;overflow:hidden">
         <div class="startpage">
           <h2>AP Cyber Browser</h2>
-          <p>Use Remote browser to open Google in a live browser.</p>
+          <p>Use Remote browser to open websites.</p>
         </div>
       </div>
     </div>
 
-    <div class="remote" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div class="remote ap-browser-panel" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="browserbar">
         <button data-act="start">Start remote browser</button>
         <button data-act="disconnect">Disconnect</button>
+        <button data-act="remote-fullscreen" title="Full screen">⛶ Full screen</button>
         <span class="muted" data-el="status">Not connected</span>
       </div>
-      <div class="pages">
+      <div class="pages" style="flex:1;min-height:0;position:relative;overflow:hidden">
         <div class="startpage">
           <h2>Remote browser</h2>
           <p>Start a remote browser session to load real websites.</p>
@@ -39,10 +41,46 @@ function openBrowser() {
       </div>
     </div>
   `, {
-    width: "950px",
-    height: "620px",
+    width: "min(1200px, 96vw)",
+    height: "min(850px, 92vh)",
     noPad: true
   });
+
+  // Full-screen styling
+  if (!document.getElementById("ap-browser-fullscreen-style")) {
+    const style = document.createElement("style");
+    style.id = "ap-browser-fullscreen-style";
+    style.textContent = `
+      .ap-browser-panel:fullscreen {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: none !important;
+        max-height: none !important;
+        background: #10131c !important;
+        padding: 8px !important;
+        box-sizing: border-box !important;
+      }
+
+      .ap-browser-panel:fullscreen .pages {
+        flex: 1 !important;
+        min-height: 0 !important;
+      }
+
+      .ap-browser-panel .pages iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #111;
+      }
+
+      .ap-browser-panel:fullscreen .browserbar {
+        flex-shrink: 0;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   const $ = q => w.querySelector(q);
   const quick = $(".quick");
@@ -54,6 +92,34 @@ function openBrowser() {
   let tabs = [];
   let current = null;
   let liveFrame = null;
+
+  async function toggleFullscreen(panel, button) {
+    try {
+      if (document.fullscreenElement === panel) {
+        await document.exitFullscreen();
+      } else {
+        await panel.requestFullscreen();
+      }
+    } catch (error) {
+      toast("Full screen is not available in this browser.");
+    }
+  }
+
+  const quickFullscreen = $('[data-act="quick-fullscreen"]');
+  const remoteFullscreen = $('[data-act="remote-fullscreen"]');
+
+  quickFullscreen.onclick = () => toggleFullscreen(quick, quickFullscreen);
+  remoteFullscreen.onclick = () => toggleFullscreen(remote, remoteFullscreen);
+
+  document.addEventListener("fullscreenchange", () => {
+    quickFullscreen.textContent =
+      document.fullscreenElement === quick ? "⛶ Exit" : "⛶";
+
+    remoteFullscreen.textContent =
+      document.fullscreenElement === remote
+        ? "⛶ Exit full screen"
+        : "⛶ Full screen";
+  });
 
   function newTab() {
     const view = document.createElement("div");
@@ -100,6 +166,18 @@ function openBrowser() {
     bar.appendChild(add);
   }
 
+  function showQuickPage(url) {
+    const frame = document.createElement("iframe");
+    frame.title = "Quick browser";
+    frame.style.cssText = "width:100%;height:100%;border:0;background:white";
+    frame.sandbox = "allow-forms allow-scripts allow-same-origin allow-popups";
+    frame.src = url;
+
+    current.view.replaceWith(frame);
+    current.view = frame;
+    drawTabs();
+  }
+
   function go() {
     const value = address.value.trim();
     if (!value) return;
@@ -121,15 +199,13 @@ function openBrowser() {
     current.history.push(url);
     current.index++;
 
-    const frame = document.createElement("iframe");
-    frame.title = "Quick browser";
-    frame.style.cssText = "width:100%;height:100%;border:0;background:white";
-    frame.sandbox = "allow-forms allow-scripts allow-same-origin allow-popups";
-    frame.src = url;
+    showQuickPage(url);
+  }
 
-    current.view.replaceWith(frame);
-    current.view = frame;
-    drawTabs();
+  function goToHistory() {
+    const url = current.history[current.index];
+    showQuickPage(url);
+    address.value = url;
   }
 
   async function startRemote() {
@@ -155,6 +231,7 @@ function openBrowser() {
       const frame = document.createElement("iframe");
       frame.title = "AP Cyber Remote Browser";
       frame.allow = "autoplay; fullscreen; clipboard-read; clipboard-write";
+      frame.allowFullscreen = true;
       frame.referrerPolicy = "no-referrer";
       frame.style.cssText = "width:100%;height:100%;border:0;background:#111";
       frame.src = data.liveURL;
@@ -190,24 +267,13 @@ function openBrowser() {
   }
 
   $('[data-act="go"]').onclick = go;
+
   $('[data-act="back"]').onclick = () => {
     if (current && current.index > 0) {
       current.index--;
       goToHistory();
     }
   };
-
-  function goToHistory() {
-    const url = current.history[current.index];
-    const frame = document.createElement("iframe");
-    frame.title = "Quick browser";
-    frame.style.cssText = "width:100%;height:100%;border:0;background:white";
-    frame.sandbox = "allow-forms allow-scripts allow-same-origin allow-popups";
-    frame.src = url;
-    current.view.replaceWith(frame);
-    current.view = frame;
-    address.value = url;
-  }
 
   $('[data-act="reload"]').onclick = () => {
     if (current && current.view.tagName === "IFRAME") {
