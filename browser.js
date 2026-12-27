@@ -24,9 +24,10 @@ function openBrowser(){
    <button data-act="reload" title="Reload">↻</button>
    <input class="field" data-el="address" placeholder="Search or enter a website">
    <select class="field" data-el="engine" style="width:auto" title="Search engine">
-    <option value="https://www.google.com/search?q=">Google</option>
-    <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
-    <option value="https://search.brave.com/search?q=">Brave</option>
+     <option value="https://html.duckduckgo.com/html/?q=" selected>DuckDuckGo (Lite)</option>
+     <option value="https://www.google.com/search?q=">Google</option>
+     <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+     <option value="https://search.brave.com/search?q=">Brave</option>
    </select>
    <button data-act="go">Go</button>
    <button data-act="external" title="Open in a new tab">↗</button>
