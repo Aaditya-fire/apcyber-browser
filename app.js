@@ -12,104 +12,244 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .pages>[hidden],[hidden]{display:none!important}
 </style>`);
 
+
 function openBrowser(){
  const w=makeWindow("🌐 AP Cyber Browser",`
+ <div class="tabs" id="apTabs"></div>
  <div class="browserbar">
   <button data-action="back">←</button>
   <button data-action="forward">→</button>
   <button data-action="reload">↻</button>
+  <button data-action="home">⌂</button>
   <input class="field" id="browserAddress"
    placeholder="Search or enter a website">
-  <select id="browserEngine" class="field" style="width:auto">
-   <option value="https://www.google.com/search?q=">Google</option>
-   <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
-   <option value="https://search.brave.com/search?q=">Brave</option>
-  </select>
   <button data-action="go">Go</button>
+  <button data-action="settings">⚙</button>
   <button data-action="external">↗</button>
  </div>
+ <div id="connectionPanel" style="
+ display:none;padding:16px;background:#202a38;
+ border-bottom:1px solid #ffffff22;overflow:auto">
+  <h2>Connection</h2>
+  <div class="row">
+   <label>Search engine</label>
+   <select id="browserEngine" class="field">
+    <option value="google">Google</option>
+    <option value="duck">DuckDuckGo</option>
+    <option value="brave">Brave</option>
+   </select>
+  </div>
+  <div class="row">
+   <label>Browser engine</label>
+   <select id="browserMode" class="field">
+    <option value="auto">Auto — embedded browser</option>
+    <option value="remote">Remote browser — requires service</option>
+   </select>
+  </div>
+  <div class="row">
+   <label>Transport</label>
+   <select id="browserTransport" class="field">
+    <option value="direct">Direct connection</option>
+    <option value="remote">Remote service — requires configuration</option>
+   </select>
+  </div>
+  <div class="row">
+   <label>Remote browser address</label>
+   <input id="remoteAddress" class="field"
+    placeholder="Remote browser service URL">
+  </div>
+  <div class="row">
+   <button data-action="saveSettings">Save settings</button>
+   <button data-action="resetSettings">Reset settings</button>
+  </div>
+  <p class="muted" id="connectionStatus">
+   Remote browsing is not connected.
+  </p>
+ </div>
  <div class="muted" style="padding:8px">
-  Websites that allow embedding can open here.
-  Other websites can be opened separately with ↗.
+  Websites that permit embedding can open here.
+  Some websites block embedded viewing.
  </div>
  <div class="pages" style="flex:1;min-height:0;position:relative">
   <div id="browserWelcome" class="startpage">
    <h2>Welcome to AP Cyber Browser</h2>
    <p>Search or enter a website above.</p>
+   <p class="muted">Choose a search engine in Connection settings.</p>
   </div>
   <iframe id="browserFrame" title="AP Cyber Browser"
-   sandbox="allow-forms allow-scripts allow-same-origin allow-popups"
-   style="display:none;width:100%;height:100%;border:0;background:white">
-  </iframe>
+   sandbox="allow-forms allow-scripts allow-popups"
+   style="display:none;width:100%;height:100%;
+   border:0;background:white"></iframe>
  </div>
- `,{width:"950px",height:"620px",noPad:true});
+ `,{width:"1000px",height:"680px",noPad:true});
 
  const q=s=>w.querySelector(s);
  const address=q("#browserAddress");
- const engine=q("#browserEngine");
  const frame=q("#browserFrame");
  const welcome=q("#browserWelcome");
+ const tabsBox=q("#apTabs");
+ const panel=q("#connectionPanel");
 
- let history=[];
- let index=-1;
+ const defaults={
+  engine:"google",mode:"auto",transport:"direct",remote:""
+ };
+ let settings;
+ try{
+  settings=JSON.parse(localStorage.getItem("apcyber-browser-settings"))||defaults;
+ }catch(e){settings={...defaults}}
+
+ q("#browserEngine").value=settings.engine;
+ q("#browserMode").value=settings.mode;
+ q("#browserTransport").value=settings.transport;
+ q("#remoteAddress").value=settings.remote;
+
+ let tabs=[{history:[],index:-1,title:"New tab"}];
+ let active=0;
+
+ function current(){return tabs[active]}
+
+ function searchURL(value){
+  const engines={
+   google:"https://www.google.com/search?q=",
+   duck:"https://duckduckgo.com/?q=",
+   brave:"https://search.brave.com/search?q="
+  };
+  return engines[settings.engine]+encodeURIComponent(value);
+ }
 
  function getURL(value){
-  if(value.includes(" ") ||
-    (!value.includes(".")&&!/^https?:\/\//i.test(value))){
-   return engine.value+encodeURIComponent(value);
+  if(value.includes(" ")||
+   (!value.includes(".")&&!/^https?:\/\//i.test(value))){
+   return searchURL(value);
   }
   return /^https?:\/\//i.test(value)
    ?value:"https://"+value;
  }
 
- function load(){
-  if(index<0)return;
-  const url=history[index];
+ function renderTabs(){
+  tabsBox.innerHTML="";
+  tabs.forEach((tab,i)=>{
+   const b=document.createElement("button");
+   b.className="tab"+(i===active?" on":"");
+   b.textContent=tab.title+"  ×";
+   b.onclick=()=>{
+    if(i===active){
+     if(tabs.length>1){
+      tabs.splice(i,1);
+      active=Math.max(0,i-1);
+     }else{
+      tabs[0]={history:[],index:-1,title:"New tab"};
+     }
+    }else active=i;
+    render();
+   };
+   tabsBox.appendChild(b);
+  });
+  const add=document.createElement("button");
+  add.className="tab";
+  add.textContent="+";
+  add.onclick=newTab;
+  tabsBox.appendChild(add);
+ }
+
+ function render(){
+  const tab=current();
+  renderTabs();
+  const url=tab.index>=0?tab.history[tab.index]:"";
   address.value=url;
-  welcome.style.display="none";
-  frame.style.display="block";
-  frame.src=url;
+  if(url){
+   welcome.style.display="none";
+   frame.style.display="block";
+   if(frame.dataset.url!==url){
+    frame.dataset.url=url;
+    frame.src=url;
+   }
+  }else{
+   frame.style.display="none";
+   frame.removeAttribute("src");
+   frame.dataset.url="";
+   welcome.style.display="block";
+  }
+ }
+
+ function newTab(){
+  tabs.push({history:[],index:-1,title:"New tab"});
+  active=tabs.length-1;
+  render();
  }
 
  function navigate(){
   const value=address.value.trim();
   if(!value)return;
   let url;
-  try{
-   url=new URL(getURL(value)).href;
-  }catch(e){
-   toast("Please enter a valid search or address.");
-   return;
-  }
-  history=history.slice(0,index+1);
-  history.push(url);
-  index++;
-  load();
+  try{url=new URL(getURL(value)).href}
+  catch(e){toast("Enter a valid website or search.");return}
+  const tab=current();
+  tab.history=tab.history.slice(0,tab.index+1);
+  tab.history.push(url);
+  tab.index++;
+  tab.title=value.length>18?value.slice(0,18)+"…":value;
+  render();
+ }
+
+ function move(amount){
+  const tab=current();
+  const next=tab.index+amount;
+  if(next<0||next>=tab.history.length)return;
+  tab.index=next;
+  render();
  }
 
  q('[data-action="go"]').onclick=navigate;
-
  address.addEventListener("keydown",e=>{
   if(e.key==="Enter")navigate();
  });
-
- q('[data-action="back"]').onclick=()=>{
-  if(index>0){index--;load();}
- };
-
- q('[data-action="forward"]').onclick=()=>{
-  if(index<history.length-1){index++;load();}
- };
-
+ q('[data-action="back"]').onclick=()=>move(-1);
+ q('[data-action="forward"]').onclick=()=>move(1);
  q('[data-action="reload"]').onclick=()=>{
-  if(index>=0)frame.src=history[index];
+  frame.src=current().history[current().index]||"about:blank";
  };
-
+ q('[data-action="home"]').onclick=()=>{
+  current().index=-1;
+  render();
+ };
  q('[data-action="external"]').onclick=()=>{
-  if(index>=0){
-   window.open(history[index],"_blank","noopener");
+  const tab=current();
+  if(tab.index>=0){
+   window.open(tab.history[tab.index],"_blank","noopener");
   }
  };
+
+ q('[data-action="settings"]').onclick=()=>{
+  panel.style.display=panel.style.display==="none"?"block":"none";
+ };
+
+ q('[data-action="saveSettings"]').onclick=()=>{
+  settings={
+   engine:q("#browserEngine").value,
+   mode:q("#browserMode").value,
+   transport:q("#browserTransport").value,
+   remote:q("#remoteAddress").value.trim()
+  };
+  localStorage.setItem("apcyber-browser-settings",JSON.stringify(settings));
+  q("#connectionStatus").textContent=
+   settings.mode==="remote"||settings.transport==="remote"
+   ?"Settings saved. A compatible remote browser service must still be connected."
+   :"Settings saved. Using direct embedded browsing.";
+  toast("Connection settings saved.");
+ };
+
+ q('[data-action="resetSettings"]').onclick=()=>{
+  settings={...defaults};
+  q("#browserEngine").value=settings.engine;
+  q("#browserMode").value=settings.mode;
+  q("#browserTransport").value=settings.transport;
+  q("#remoteAddress").value="";
+  localStorage.removeItem("apcyber-browser-settings");
+  q("#connectionStatus").textContent="Connection settings reset.";
+ };
+
+ render();
 }
 
 // AP Cyber App Store. Load after the main script in index.html.
