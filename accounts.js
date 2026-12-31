@@ -154,7 +154,7 @@ function controls(){
 panel("<p>Loading…</p>");
 const s=document.createElement("script");
 s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
-s.onerror=()=>say("Couldn't load the login service on this network.");
+s.onerror=()=>say("Couldn't load the login service on this network, Please try again later.");
 s.onload=async()=>{
  const recovering=location.hash.includes("type=recovery"),problem=new URLSearchParams(location.hash.slice(1)).get("error_description");
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
